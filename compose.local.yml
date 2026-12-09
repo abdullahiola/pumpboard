@@ -1,0 +1,40 @@
+# Local-only overlay: stands in for the VPS's global Caddy so the site works
+# on this machine. Never used by deploy.sh on the VPS.
+#
+#   ./deploy.sh local     # or:
+#   docker compose -f docker-compose.yml -f compose.local.yml up -d --build
+#
+# Then open http://localhost:8080. The routing below is the same block the
+# global Caddy uses in production, minus TLS.
+services:
+  router:
+    image: caddy:2-alpine
+    container_name: pumpboard-router
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${LOCAL_PORT:-8080}:8080"
+    configs:
+      - source: caddyfile
+        target: /etc/caddy/Caddyfile
+    networks:
+      - internal
+    depends_on:
+      - backend
+      - frontend
+
+configs:
+  caddyfile:
+    content: |
+      {
+        admin off
+        auto_https off
+      }
+      :8080 {
+        @backend path /api/* /admin /admin/* /uploads/*
+        handle @backend {
+          reverse_proxy pumpboard-api:8000
+        }
+        handle {
+          reverse_proxy pumpboard-web:3000
+        }
+      }

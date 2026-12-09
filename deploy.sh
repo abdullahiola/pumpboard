@@ -1,121 +1,154 @@
-#!/bin/bash
-set -e
+#!/usr/bin/env bash
+#
+# deploy.sh — deploy / update PumpBoard on a VPS with Docker.
+#
+# Brings up two containers via Docker Compose (see docker-compose.yml):
+#   * pumpboard-api — FastAPI backend on :8000
+#   * pumpboard-web — Next.js standalone server on :3000
+# Both join the shared `web` network so the GLOBAL Caddy can route to them.
+# Nothing is published on the host.
+#
+# Usage:
+#   ./deploy.sh              # build + (re)start
+#   ./deploy.sh --pull       # git pull first, then build + restart
+#   ./deploy.sh --logs       # after a successful deploy, tail the logs
+#   ./deploy.sh logs         # tail the logs
+#   ./deploy.sh down         # stop + remove the containers (data is kept)
+#   ./deploy.sh local        # run on this machine at http://localhost:8080
+#   ./deploy.sh local-down   # stop the local run
+#
+set -euo pipefail
 
-# ─── PumpBoard VPS Deploy Script ───
-# Run as root on a fresh Ubuntu/Debian VPS
-# Usage: bash deploy.sh
+# Always operate from the directory this script lives in.
+cd "$(dirname "$0")"
 
-DOMAIN="api.pumpboard.dev"
-REPO_URL="https://github.com/$(git remote get-url origin 2>/dev/null | sed 's|.*github.com[:/]||;s|\.git$||' || echo 'YOUR_USERNAME/pumpboard')"
-APP_DIR="/home/pumpboard"
+log()  { printf '\033[1;32m==>\033[0m %s\n' "$*"; }
+warn() { printf '\033[1;33m[warn]\033[0m %s\n' "$*"; }
+die()  { printf '\033[1;31m[error]\033[0m %s\n' "$*" >&2; exit 1; }
 
-echo "══════════════════════════════════════"
-echo "  PumpBoard Backend Deploy"
-echo "  Domain: $DOMAIN"
-echo "══════════════════════════════════════"
-
-# ── 1. Install Docker ──
-if ! command -v docker &>/dev/null; then
-    echo "→ Installing Docker..."
-    curl -fsSL https://get.docker.com | sh
+# --- Resolve the compose command (v2 plugin vs legacy v1) -------------------
+if docker compose version >/dev/null 2>&1; then
+  COMPOSE="docker compose"
+elif command -v docker-compose >/dev/null 2>&1; then
+  COMPOSE="docker-compose"
 else
-    echo "✓ Docker already installed"
+  die "Docker Compose not found. Install Docker Engine + the compose plugin."
 fi
 
-# ── 2. Install Caddy ──
-if ! command -v caddy &>/dev/null; then
-    echo "→ Installing Caddy..."
-    apt-get install -y debian-keyring debian-archive-keyring apt-transport-https curl
-    curl -1sLf 'https://dl.cloudsmith.io/public/caddy/stable/gpg.key' | gpg --dearmor -o /usr/share/keyrings/caddy-stable-archive-keyring.gpg
-    curl -1sLf 'https://dl.cloudsmith.io/public/caddy/stable/debian.deb.txt' | tee /etc/apt/sources.list.d/caddy-stable.list
-    apt-get update
-    apt-get install -y caddy
-else
-    echo "✓ Caddy already installed"
-fi
+# --- Subcommands ------------------------------------------------------------
+case "${1:-}" in
+  down) log "Stopping PumpBoard (backend/data and backend/uploads are kept)…"; $COMPOSE down; exit 0 ;;
+  logs) exec $COMPOSE logs -f --tail=100 ;;
+  local)
+    # Run on this machine with a stand-in for the global Caddy (compose.local.yml).
+    docker network inspect web >/dev/null 2>&1 || docker network create web >/dev/null
+    $COMPOSE -f docker-compose.yml -f compose.local.yml up -d --build --remove-orphans
+    log "Open http://localhost:${LOCAL_PORT:-8080}  (stop with: ./deploy.sh local-down)"
+    exit 0 ;;
+  local-down) $COMPOSE -f docker-compose.yml -f compose.local.yml down; exit 0 ;;
+esac
 
-# ── 3. Firewall ──
-if command -v ufw &>/dev/null; then
-    echo "→ Configuring firewall..."
-    ufw allow 22/tcp   # SSH
-    ufw allow 80/tcp   # HTTP (Caddy redirect)
-    ufw allow 443/tcp  # HTTPS (Caddy)
-    ufw --force enable
-    echo "✓ Firewall configured (22, 80, 443 open)"
-fi
+PULL=0
+TAIL=0
+for arg in "$@"; do
+  case "$arg" in
+    --pull) PULL=1 ;;
+    --logs) TAIL=1 ;;
+    *) warn "ignoring unknown argument: $arg" ;;
+  esac
+done
 
-# ── 4. Clone / update repo ──
-if [ -d "$APP_DIR" ]; then
-    echo "→ Updating existing repo..."
-    cd "$APP_DIR"
-    git pull
-else
-    echo "→ Cloning repo..."
-    git clone "$REPO_URL" "$APP_DIR"
-    cd "$APP_DIR"
-fi
+# --- Preflight --------------------------------------------------------------
+docker network inspect web >/dev/null 2>&1 \
+  || die "Docker network 'web' not found. The global Caddy should already be on it; otherwise: docker network create web"
 
-# ── 5. Backend env ──
+# Value of KEY in FILE (last occurrence, quotes stripped), empty if absent.
+env_val() { [ -f "$2" ] && grep -E "^$1=" "$2" | tail -1 | cut -d= -f2- | tr -d '"'"'" || true; }
+
+# backend/.env holds the backend's own config.
 if [ ! -f backend/.env ]; then
-    echo "→ Creating backend/.env..."
-    GENERATED_KEY=$(openssl rand -hex 16)
-    cat > backend/.env <<EOF
-GITHUB_TOKEN=
-CORS_ORIGINS=https://pumpboard.dev,https://www.pumpboard.dev
-ADMIN_KEY=$GENERATED_KEY
-EOF
-    echo "✓ Generated ADMIN_KEY: $GENERATED_KEY"
-    echo "  ⚠  Save this key! You'll need it for the admin panel."
-else
-    echo "✓ backend/.env already exists"
+  cp backend/.env.example backend/.env
+  sed -i.bak "s|^ADMIN_KEY=.*|ADMIN_KEY=$(openssl rand -hex 16)|; s|^CORS_ORIGINS=.*|CORS_ORIGINS=https://pumpboard.dev,https://www.pumpboard.dev|" backend/.env
+  rm -f backend/.env.bak
+  log "Created backend/.env with a generated ADMIN_KEY: $(env_val ADMIN_KEY backend/.env)"
+  warn "Save that key (admin panel). Add GITHUB_TOKEN to backend/.env for higher GitHub rate limits."
+fi
+[ -n "$(env_val ADMIN_KEY backend/.env)" ] \
+  || die "ADMIN_KEY is empty in backend/.env — set one (openssl rand -hex 16) before deploying."
+[ -n "$(env_val GITHUB_TOKEN backend/.env)" ] \
+  || warn "GITHUB_TOKEN is empty in backend/.env — GitHub limits you to 60 requests/hour."
+
+# ./.env holds the secrets the frontend and backend share. Generate any that
+# are missing, reusing a value already set in backend/.env so nothing changes.
+touch .env
+for key in VISIT_SECRET REVALIDATE_SECRET; do
+  if [ -z "$(env_val "$key" .env)" ]; then
+    val="$(env_val "$key" backend/.env)"
+    [ -n "$val" ] || val="$(openssl rand -hex 32)"
+    printf '%s=%s\n' "$key" "$val" >> .env
+    log "Set $key in .env"
+  fi
+done
+
+if grep -qE '^COMPOSE_PROFILES=.*outreach' .env && [ ! -f outreach-bot/.env ]; then
+  printf 'TELEGRAM_BOT_TOKEN=\n' > outreach-bot/.env
+  die "The outreach profile is on but outreach-bot/.env was missing — created it; paste the bot token from @BotFather and re-run."
 fi
 
-# ── 5b. Outreach bot env ──
-if [ ! -f outreach-bot/.env ]; then
-    echo "→ Creating outreach-bot/.env..."
-    cat > outreach-bot/.env <<EOF
-TELEGRAM_BOT_TOKEN=
-EOF
-    echo "  ⚠  Paste your bot token from @BotFather into outreach-bot/.env,"
-    echo "     then run: docker compose up -d outreach-bot"
-else
-    echo "✓ outreach-bot/.env already exists"
+mkdir -p backend/data backend/uploads
+
+# --- Optionally pull the latest code ----------------------------------------
+if [ "$PULL" -eq 1 ]; then
+  if git rev-parse --git-dir >/dev/null 2>&1; then
+    log "Pulling latest code…"
+    git pull --ff-only
+  else
+    warn "--pull requested but this isn't a git checkout; skipping."
+  fi
 fi
 
-# ── 6. Launch containers ──
-echo "→ Building and starting containers..."
-docker compose up -d --build
+# --- Build & start ----------------------------------------------------------
+log "Building images…"
+$COMPOSE build
 
-# ── 7. Configure Caddy ──
-echo "→ Configuring Caddy for $DOMAIN..."
-cat > /etc/caddy/Caddyfile <<EOF
-$DOMAIN {
-    reverse_proxy localhost:8001
-}
+log "Starting containers…"
+$COMPOSE up -d --remove-orphans
+
+# --- Wait for both containers to report healthy -----------------------------
+health() { docker inspect -f '{{if .State.Health}}{{.State.Health.Status}}{{else}}{{.State.Status}}{{end}}' "$1" 2>/dev/null || echo missing; }
+
+log "Waiting for pumpboard-api and pumpboard-web to become healthy…"
+for _ in $(seq 1 45); do
+  api="$(health pumpboard-api)"; web="$(health pumpboard-web)"
+  if [ "$api" = healthy ] && [ "$web" = healthy ]; then
+    # The path the browser takes: frontend container → backend by name.
+    if docker exec pumpboard-web node -e "fetch('http://pumpboard-api:8000/api/stats').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"; then
+      log "Frontend reaches the backend over the internal network."
+    else
+      warn "Both containers are healthy but the frontend cannot reach http://pumpboard-api:8000."
+    fi
+    $COMPOSE ps
+    cat <<'EOF'
+
+Make sure the global Caddy has this site block, then reload it:
+
+    pumpboard.dev, www.pumpboard.dev {
+        @backend path /api/* /admin /admin/* /uploads/*
+        handle @backend {
+            reverse_proxy pumpboard-api:8000
+        }
+        handle {
+            reverse_proxy pumpboard-web:3000
+        }
+    }
+
 EOF
-systemctl restart caddy
+    [ "$TAIL" -eq 1 ] && exec $COMPOSE logs -f
+    exit 0
+  fi
+  sleep 2
+done
 
-# ── 8. Verify ──
-echo ""
-echo "→ Waiting for services to start..."
-sleep 3
-
-if curl -sf http://localhost:8001/api/developers > /dev/null; then
-    echo "✓ Backend is healthy"
-else
-    echo "⚠  Backend not responding yet — check: docker compose logs -f backend"
-fi
-
-echo ""
-echo "══════════════════════════════════════"
-echo "  ✅ Deployment complete!"
-echo ""
-echo "  API:   https://$DOMAIN"
-echo "  Admin: https://$DOMAIN/admin"
-echo ""
-echo "  Next steps:"
-echo "  1. Point DNS A record: $DOMAIN → 161.97.149.200"
-echo "  2. Set Vercel env var:"
-echo "     NEXT_PUBLIC_API_URL=https://$DOMAIN"
-echo "  3. Redeploy on Vercel"
-echo "══════════════════════════════════════"
+warn "Not healthy after ~90s (api: $api, web: $web). Recent logs:"
+$COMPOSE logs --tail=50 backend frontend
+die "Deployment finished but the health check failed — see the logs above."

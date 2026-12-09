@@ -11,3 +11,5 @@ node_modules/
 backend/
 nginx/
 deploy.sh
+outreach-bot/
+docker-compose.yml

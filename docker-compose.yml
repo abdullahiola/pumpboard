@@ -1,19 +1,58 @@
+# PumpBoard: the FastAPI backend and the Next.js frontend, behind the GLOBAL
+# Caddy on this VPS (no Caddy in this stack).
+#
+#   ./deploy.sh           # build + start
+#   ./deploy.sh --pull    # git pull, rebuild, restart
+#
+# The browser calls the API on the SAME origin (/api/*, built with an empty
+# NEXT_PUBLIC_API_URL), so the global Caddy must split paths between the two
+# containers. It reaches them by container name over the shared `web` network:
+#
+#     pumpboard.dev, www.pumpboard.dev {
+#         @backend path /api/* /admin /admin/* /uploads/*
+#         handle @backend {
+#             reverse_proxy pumpboard-api:8000
+#         }
+#         handle {
+#             reverse_proxy pumpboard-web:3000
+#         }
+#     }
+#
+# Server-side, the two containers talk to each other over the private
+# `internal` network by container name (never by service name: other stacks
+# on `web` may also have a service called "backend" or "frontend").
+#
+# Shared secrets (VISIT_SECRET, REVALIDATE_SECRET) live in ./.env and are
+# passed to BOTH containers so they always match. deploy.sh generates them.
+#
+# Explicit project name so Compose does not derive it from the directory.
+name: pumpboard
+
 services:
-  # ── FastAPI Backend ──
+  # ── FastAPI backend ──
   backend:
     build: ./backend
+    image: pumpboard-api
     container_name: pumpboard-api
     restart: unless-stopped
+    # GITHUB_TOKEN, ADMIN_KEY, CORS_ORIGINS, TELEGRAM_*, …
     env_file:
       - ./backend/.env
     environment:
-      # Where the backend asks the frontend to clear cached API data
-      FRONTEND_URL_INTERNAL: http://frontend:3000
+      # Where the backend asks the frontend to clear its cached API data
+      FRONTEND_URL_INTERNAL: http://pumpboard-web:3000
+      VISIT_SECRET: ${VISIT_SECRET:-}
+      REVALIDATE_SECRET: ${REVALIDATE_SECRET:-}
     volumes:
       - ./backend/data:/app/data
       - ./backend/uploads:/app/uploads
+    # No `ports:`: Caddy reaches it over `web`, deploy.sh probes inside the
+    # container, so a host binding only adds a port to collide with.
+    networks:
+      - internal
+      - web
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/developers')"]
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/developers')"]
       interval: 30s
       timeout: 5s
       retries: 3
@@ -24,22 +63,32 @@ services:
         max-size: "10m"
         max-file: "3"
 
-  # ── Next.js Frontend ──
+  # ── Next.js frontend (standalone Node server) ──
   frontend:
     build:
       context: .
-      dockerfile: Dockerfile
       args:
+        # Empty on purpose: the browser calls /api/* on its own origin and
+        # Caddy routes it to the backend. Baked into the build.
         NEXT_PUBLIC_API_URL: ""
+    image: pumpboard-web
     container_name: pumpboard-web
     restart: unless-stopped
     environment:
-      # Server-side rendering fetches the API through the docker network
-      API_URL_INTERNAL: http://backend:8000
-      # Must match VISIT_SECRET in backend/.env if set there
+      # SSR/ISR and the visit tracker reach the backend directly
+      API_URL_INTERNAL: http://pumpboard-api:8000
       VISIT_SECRET: ${VISIT_SECRET:-}
-      # Must match REVALIDATE_SECRET in backend/.env if set there
       REVALIDATE_SECRET: ${REVALIDATE_SECRET:-}
+    networks:
+      - internal
+      - web
+    healthcheck:
+      # robots.txt is outside the proxy.ts matcher, so probes are not counted as visits
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/robots.txt').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
     depends_on:
       backend:
         condition: service_healthy
@@ -49,42 +98,32 @@ services:
         max-size: "10m"
         max-file: "3"
 
-  # ── Outreach Bot (Telegram, team outreach coordination) ──
+  # ── Outreach bot (Telegram) ──
+  # Off by default. Enable with COMPOSE_PROFILES=outreach in ./.env (and a
+  # token in outreach-bot/.env); deploy.sh then brings it up too.
   outreach-bot:
+    profiles: ["outreach"]
     build: ./outreach-bot
-    container_name: outreach-bot
+    image: pumpboard-outreach-bot
+    container_name: pumpboard-outreach-bot
     restart: unless-stopped
     env_file:
       - ./outreach-bot/.env
     volumes:
       - ./outreach-bot/data:/app/data
+    networks:
+      - internal
     logging:
       driver: json-file
       options:
         max-size: "10m"
         max-file: "3"
 
-  # ── Caddy Reverse Proxy (auto-HTTPS) ──
-  caddy:
-    image: caddy:2-alpine
-    container_name: pumpboard-caddy
-    restart: unless-stopped
-    ports:
-      - "80:80"
-      - "443:443"
-    volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile:ro
-      - caddy_data:/data
-      - caddy_config:/config
-    depends_on:
-      - frontend
-      - backend
-    logging:
-      driver: json-file
-      options:
-        max-size: "10m"
-        max-file: "3"
-
-volumes:
-  caddy_data:
-  caddy_config:
+networks:
+  # Private network for frontend ↔ backend traffic.
+  internal:
+    driver: bridge
+  # The pre-existing shared network the global Caddy container also joins.
+  # It must already exist:  docker network create web
+  web:
+    external: true
