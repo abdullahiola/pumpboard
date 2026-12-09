@@ -8,6 +8,7 @@ import { getStories } from "../lib/api";
 import type { StoryKind } from "../types";
 import StoryCard, { ComingSoonCard, FeaturedStoryCard } from "./StoryCard";
 import { KIND_LABELS } from "./story";
+import { IconArrowLeft } from "../components/icons";
 
 const DESCRIPTION =
   "Milestones, developer spotlights and updates from the PumpBoard team.";
@@ -55,7 +56,7 @@ export default async function JournalPage({ searchParams }: Props) {
       <Navbar />
       <main className={legal.legalPage}>
         <div className="container">
-          <Link href="/" className={legal.backLink}>← Back to Home</Link>
+          <Link href="/" className={legal.backLink}><IconArrowLeft size={16} /> Back to Home</Link>
           <h1 className={legal.title}>Journal</h1>
           <p className={styles.subtitle}>
             Milestones, developer spotlights and updates from the PumpBoard team.

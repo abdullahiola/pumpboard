@@ -1,11 +1,12 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import Image from "next/image";
+import AvatarImage from "./AvatarImage";
 import Link from "next/link";
 import styles from "./DeveloperCards.module.css";
 import type { Developer } from "../types";
 import { resolveImageUrl } from "../utils";
+import { IconStar } from "./icons";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "";
 
@@ -163,7 +164,7 @@ export default function DeveloperCards({
                 </div>
                 <div className={styles.leaderAvatar}>
                   {dev.avatar_url ? (
-                    <Image
+                    <AvatarImage
                       src={resolveImageUrl(dev.avatar_url)}
                       alt={dev.name || dev.github}
                       width={32}
@@ -206,7 +207,7 @@ export default function DeveloperCards({
                   <div className={styles.avatarWrap}>
                     <div className={styles.avatar}>
                       {dev.avatar_url ? (
-                        <Image
+                        <AvatarImage
                           src={resolveImageUrl(dev.avatar_url)}
                           alt={dev.name || dev.github}
                           width={48}
@@ -426,7 +427,7 @@ export default function DeveloperCards({
             <div className={styles.modalHeader}>
               <div className={styles.modalAvatar}>
                 {selected.avatar_url ? (
-                  <Image
+                  <AvatarImage
                     src={resolveImageUrl(selected.avatar_url)}
                     alt={selected.name || selected.github}
                     width={72}
@@ -510,7 +511,9 @@ export default function DeveloperCards({
                   target="_blank"
                   rel="noopener noreferrer"
                 >
-                  {selected.repo ? selected.repo.split("/")[1] : "Repository"} ★ {formatStars(selected.stars)}
+                  {selected.repo ? selected.repo.split("/")[1] : "Repository"}
+                  <IconStar size={14} />
+                  {formatStars(selected.stars)}
                 </a>
               )}
               {selected.website && (

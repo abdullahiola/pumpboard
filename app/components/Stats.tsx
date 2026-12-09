@@ -2,12 +2,13 @@
 
 import { useState, useEffect, useRef, useCallback } from "react";
 import type { ReactNode } from "react";
-import Image from "next/image";
+import AvatarImage from "./AvatarImage";
 import { resolveImageUrl } from "../utils";
 import styles from "./Stats.module.css";
 import modal from "./DeveloperCards.module.css";
 import type { Developer, PlatformStats } from "../types";
 import { useCountUp } from "../lib/useCountUp";
+import { IconArrowRight } from "./icons";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "";
 
@@ -130,7 +131,7 @@ function StatCard({ config, value, index, isVisible, onOpen }: StatCardProps) {
       </div>
       <span className={styles.cardLabel}>{config.label}</span>
       <span className={styles.cardDesc}>{config.description}</span>
-      {onOpen && <span className={styles.cardAction}>View all projects →</span>}
+      {onOpen && <span className={styles.cardAction}>View all projects <IconArrowRight size={14} /></span>}
     </Card>
   );
 }
@@ -189,7 +190,7 @@ function ProjectsPopup({ projects, onClose }: { projects: ProjectSummary[]; onCl
                 <a className={styles.projectRow} href={href} target="_blank" rel="noopener noreferrer">
                   <span className={styles.projectAvatar}>
                     {icon ? (
-                      <Image
+                      <AvatarImage
                         src={icon}
                         alt=""
                         width={36}

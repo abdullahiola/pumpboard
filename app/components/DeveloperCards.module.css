@@ -620,6 +620,9 @@
 }
 
 .modalLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   padding: 7px 14px;
   border-radius: var(--pb-radius-md);
   font-size: 0.82rem;

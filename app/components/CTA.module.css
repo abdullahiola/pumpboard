@@ -73,11 +73,20 @@
 }
 
 .codeBody {
+  margin: 0;
   padding: 20px;
   font-family: var(--font-mono);
   font-size: 0.82rem;
   line-height: 1.75;
+  white-space: pre;
+  text-align: left;
+  tab-size: 2;
   overflow-x: auto;
+  color: var(--pb-text-primary);
+}
+
+.codeBody code {
+  font: inherit;
 }
 
 .codeComment { color: var(--pb-text-muted); }

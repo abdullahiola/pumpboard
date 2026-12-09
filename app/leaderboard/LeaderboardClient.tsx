@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useMemo } from "react";
 import type { ElementType } from "react";
-import Image from "next/image";
+import AvatarImage from "../components/AvatarImage";
 import Link from "next/link";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
@@ -10,6 +10,7 @@ import styles from "./leaderboard.module.css";
 import type { Developer } from "../types";
 import { resolveImageUrl } from "../utils";
 import { useCountUp } from "../lib/useCountUp";
+import { IconArrowDown, IconArrowUp, IconArrowsSort, RankMedal } from "../components/icons";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "";
 
@@ -26,8 +27,6 @@ function formatUSD(amount: number): string {
   }).format(amount);
 }
 
-const medalEmoji: Record<number, string> = { 1: "🥇", 2: "🥈", 3: "🥉" };
-
 function SortIcon({
   column,
   sortKey,
@@ -37,10 +36,10 @@ function SortIcon({
   sortKey: SortKey;
   sortDir: SortDir;
 }) {
-  if (sortKey !== column) return <span className={styles.sortIcon}>⇅</span>;
+  if (sortKey !== column) return <span className={styles.sortIcon}><IconArrowsSort size={14} /></span>;
   return (
     <span className={styles.sortIconActive}>
-      {sortDir === "desc" ? "↓" : "↑"}
+      {sortDir === "desc" ? <IconArrowDown size={14} /> : <IconArrowUp size={14} />}
     </span>
   );
 }
@@ -159,7 +158,6 @@ export default function LeaderboardClient({
 
   // An avatar_url that 404s renders as alt text sprawled across the podium,
   // so track failures and fall back to initials like a missing URL would
-  const [brokenAvatars, setBrokenAvatars] = useState<string[]>([]);
 
   const rankedCount = useCountUp(developers.length, 1200, countUp);
   const poolCount = useCountUp(totalPool, 1600, countUp);
@@ -253,20 +251,13 @@ export default function LeaderboardClient({
                           className={`${styles.podiumBlock} ${styles[`podium${place}`]}`}
                         >
                           <div className={styles.podiumImage}>
-                            {dev.avatar_url &&
-                            !brokenAvatars.includes(dev.github || dev.name || "") ? (
-                              <Image
+                            {dev.avatar_url ? (
+                              <AvatarImage
                                 src={resolveImageUrl(dev.avatar_url)}
                                 alt={dev.name || dev.github}
                                 width={112}
                                 height={112}
                                 className={styles.podiumImg}
-                                onError={() =>
-                                  setBrokenAvatars((prev) => [
-                                    ...prev,
-                                    dev.github || dev.name || "",
-                                  ])
-                                }
                               />
                             ) : (
                               <div className={styles.podiumInitials}>
@@ -392,7 +383,7 @@ export default function LeaderboardClient({
                             <td className={styles.rankCell}>
                               {globalRank <= 3 ? (
                                 <span className={styles.medalCell}>
-                                  {medalEmoji[globalRank]}
+                                  <RankMedal rank={globalRank} />
                                 </span>
                               ) : (
                                 <span className={styles.rankNum}>
@@ -426,7 +417,7 @@ export default function LeaderboardClient({
                                       {...linkProps}
                                     >
                                       {dev.avatar_url ? (
-                                        <Image
+                                        <AvatarImage
                                           src={resolveImageUrl(dev.avatar_url)}
                                           alt={dev.name || dev.github}
                                           width={36}

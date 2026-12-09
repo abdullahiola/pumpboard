@@ -1,10 +1,11 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import Image from "next/image";
+import AvatarImage from "./AvatarImage";
 import styles from "./Leaderboard.module.css";
 import type { Developer } from "../types";
 import { resolveImageUrl } from "../utils";
+import { RankMedal } from "./icons";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "";
 
@@ -17,7 +18,6 @@ function formatUSD(amount: number): string {
   }).format(amount);
 }
 
-const medalEmoji: Record<number, string> = { 1: "🥇", 2: "🥈", 3: "🥉" };
 
 export default function Leaderboard() {
   const [developers, setDevelopers] = useState<Developer[]>([]);
@@ -89,10 +89,10 @@ export default function Leaderboard() {
                   key={dev.github || dev.name}
                   className={`${styles.podiumCard} ${styles[`podium${rank}`]}`}
                 >
-                  <span className={styles.podiumMedal}>{medalEmoji[rank]}</span>
+                  <span className={styles.podiumMedal}><RankMedal rank={rank} size={rank === 1 ? 28 : 22} /></span>
                   <div className={styles.podiumAvatar}>
                     {dev.avatar_url ? (
-                      <Image
+                      <AvatarImage
                         src={resolveImageUrl(dev.avatar_url)}
                         alt={dev.name || dev.github}
                         width={rank === 1 ? 64 : 48}
@@ -143,7 +143,7 @@ export default function Leaderboard() {
                 >
                   <td className={styles.rank}>
                     {index < 3 ? (
-                      <span className={styles.medalCell}>{medalEmoji[index + 1]}</span>
+                      <span className={styles.medalCell}><RankMedal rank={index + 1} /></span>
                     ) : (
                       <span className={styles.rankNum}>{index + 1}</span>
                     )}
@@ -151,7 +151,7 @@ export default function Leaderboard() {
                   <td>
                     <div className={styles.profileCell}>
                       {dev.avatar_url ? (
-                        <Image
+                        <AvatarImage
                           src={resolveImageUrl(dev.avatar_url)}
                           alt={dev.name || dev.github}
                           width={28}

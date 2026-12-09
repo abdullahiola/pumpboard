@@ -516,15 +516,17 @@
 }
 
 .sortIcon {
+  display: inline-flex;
+  vertical-align: middle;
   margin-left: 4px;
   opacity: 0.6;
-  font-size: 0.75rem;
 }
 
 .sortIconActive {
+  display: inline-flex;
+  vertical-align: middle;
   margin-left: 4px;
   color: var(--pb-accent);
-  font-size: 0.75rem;
 }
 
 .table td {
@@ -555,7 +557,7 @@
 }
 
 .medalCell {
-  font-size: 1.2rem;
+  display: inline-flex;
 }
 
 .rankNum {

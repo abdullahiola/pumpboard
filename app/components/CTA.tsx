@@ -30,40 +30,46 @@ export default function CTA() {
               <span className={styles.codeDot} style={{ background: "#ff5f57" }}></span>
               <span className={styles.codeDot} style={{ background: "#febc2e" }}></span>
               <span className={styles.codeDot} style={{ background: "#28c840" }}></span>
-              <span className={styles.codeTitle}>sponsor.sol</span>
+              <span className={styles.codeTitle}>sponsor.ts</span>
             </div>
-            <div className={styles.codeBody}>
+            <pre className={styles.codeBody}>
               <code>
-                <span className={styles.codeComment}>{"// PumpBoard Sponsorship"}</span>
-                <br />
+                <span className={styles.codeComment}>{"// PumpBoard sponsorship"}</span>
+                {"\n"}
                 <span className={styles.codeKeyword}>const</span>{" "}
-                <span className={styles.codeVar}>sponsorship</span> ={" "}
+                <span className={styles.codeVar}>sponsorship</span>
+                <span className={styles.codePunc}>{" = "}</span>
                 <span className={styles.codeKeyword}>await</span>{" "}
                 <span className={styles.codeFunc}>pumpfun</span>
-                <span className={styles.codePunc}>.sponsor({"{"}</span>
-                <br />
-                {"  "}
-                <span className={styles.codeProp}>developer</span>:{" "}
-                <span className={styles.codeString}>&quot;@alexrivera&quot;</span>,
-                <br />
-                {"  "}
-                <span className={styles.codeProp}>amount</span>:{" "}
-                <span className={styles.codeNum}>5.0</span>,
-                <br />
-                {"  "}
-                <span className={styles.codeProp}>token</span>:{" "}
-                <span className={styles.codeString}>&quot;SOL&quot;</span>,
-                <br />
-                {"  "}
-                <span className={styles.codeProp}>message</span>:{" "}
-                <span className={styles.codeString}>&quot;Keep building! 🚀&quot;</span>
-                <br />
-                <span className={styles.codePunc}>{"})"}</span>;
-                <br />
-                <br />
-                <span className={styles.codeComment}>{"// ✅ Tx confirmed on Solana"}</span>
+                <span className={styles.codePunc}>.</span>
+                <span className={styles.codeFunc}>sponsor</span>
+                <span className={styles.codePunc}>{"({"}</span>
+                {"\n  "}
+                <span className={styles.codeProp}>developer</span>
+                <span className={styles.codePunc}>: </span>
+                <span className={styles.codeString}>&quot;@alexrivera&quot;</span>
+                <span className={styles.codePunc}>,</span>
+                {"\n  "}
+                <span className={styles.codeProp}>amount</span>
+                <span className={styles.codePunc}>: </span>
+                <span className={styles.codeNum}>5.0</span>
+                <span className={styles.codePunc}>,</span>
+                {"\n  "}
+                <span className={styles.codeProp}>token</span>
+                <span className={styles.codePunc}>: </span>
+                <span className={styles.codeString}>&quot;SOL&quot;</span>
+                <span className={styles.codePunc}>,</span>
+                {"\n  "}
+                <span className={styles.codeProp}>message</span>
+                <span className={styles.codePunc}>: </span>
+                <span className={styles.codeString}>&quot;Keep building!&quot;</span>
+                <span className={styles.codePunc}>,</span>
+                {"\n"}
+                <span className={styles.codePunc}>{"});"}</span>
+                {"\n\n"}
+                <span className={styles.codeComment}>{"// Tx confirmed on Solana"}</span>
               </code>
-            </div>
+            </pre>
           </div>
         </div>
       </div>

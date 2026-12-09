@@ -10,6 +10,7 @@ import { storyAuthor } from "../story";
 import { resolveImageUrl } from "../../utils";
 import ReadingProgress from "../ReadingProgress";
 import { getStories, getStory } from "../../lib/api";
+import { IconArrowLeft } from "../../components/icons";
 
 // Render at request time so the HTML always carries real data for crawlers
 // and AI fetchers (build-time prerender can't reach the backend, see /).
@@ -139,7 +140,7 @@ export default async function StoryPage({ params, searchParams }: Props) {
       <main className={legal.legalPage}>
         <div className="container">
           <div className={styles.article}>
-            <Link href="/journal" className={legal.backLink}>← All posts</Link>
+            <Link href="/journal" className={legal.backLink}><IconArrowLeft size={16} /> All posts</Link>
           </div>
 
           {story === null ? (

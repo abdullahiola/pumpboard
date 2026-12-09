@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import styles from "../components/LegalPage.module.css";
+import { IconArrowLeft } from "../components/icons";
 
 export default function Terms() {
   return (
     <div className={styles.legalPage}>
       <div className="container">
-        <Link href="/" className={styles.backLink}>← Back to Home</Link>
+        <Link href="/" className={styles.backLink}><IconArrowLeft size={16} /> Back to Home</Link>
         <h1 className={styles.title}>Terms of Service</h1>
         <p className={styles.updated}>Last updated: July 2026</p>
 

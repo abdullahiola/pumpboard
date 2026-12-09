@@ -1,9 +1,11 @@
 import Image from "next/image";
+import AvatarImage from "../components/AvatarImage";
 import Link from "next/link";
 import styles from "./journal.module.css";
 import type { Story } from "../types";
 import { formatViews, readingTime, resolveImageUrl } from "../utils";
 import { KIND_LABELS, storyAuthor } from "./story";
+import { IconArrowRight } from "../components/icons";
 
 
 export function StoryAvatar({ story, size = 40 }: { story: Story; size?: number }) {
@@ -11,7 +13,7 @@ export function StoryAvatar({ story, size = 40 }: { story: Story; size?: number 
   return (
     <div className={styles.avatar} style={{ width: size, height: size }}>
       {avatar ? (
-        <Image src={avatar} alt={name} width={size} height={size} className={styles.avatarImg} />
+        <AvatarImage src={avatar} alt={name} width={size} height={size} className={styles.avatarImg} />
       ) : (
         <span>{name.substring(0, 2).toUpperCase()}</span>
       )}
@@ -92,7 +94,7 @@ export default function StoryCard({
       <Title className={styles.cardTitle}>{story.title}</Title>
       <p className={styles.cardExcerpt}>{story.excerpt}</p>
       <div className={styles.cardFooter}>
-        <span className={styles.readMore}>Read post →</span>
+        <span className={styles.readMore}>Read post <IconArrowRight size={14} /></span>
         <span className={styles.stats}>
           <StoryStats story={story} />
         </span>
@@ -117,7 +119,7 @@ export function FeaturedStoryCard({ story }: { story: Story }) {
         <p className={styles.featuredExcerpt}>{story.excerpt}</p>
         <StoryAuthor story={story} />
         <div className={styles.cardFooter}>
-          <span className={styles.readMore}>Read post →</span>
+          <span className={styles.readMore}>Read post <IconArrowRight size={14} /></span>
           <span className={styles.stats}>
             <StoryStats story={story} />
           </span>

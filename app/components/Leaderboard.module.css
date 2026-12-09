@@ -87,7 +87,7 @@
 }
 
 .podiumMedal {
-  font-size: 1.4rem;
+  display: inline-flex;
   margin-bottom: 10px;
 }
 
@@ -215,7 +215,7 @@
 }
 
 .medalCell {
-  font-size: 1.1rem;
+  display: inline-flex;
 }
 
 .rankNum {

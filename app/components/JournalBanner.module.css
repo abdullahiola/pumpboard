@@ -64,51 +64,77 @@
 }
 
 .readMore {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   font-size: 0.85rem;
   font-weight: 500;
   color: var(--pb-accent);
   flex-shrink: 0;
 }
 
-.pager {
+/* Carousel controls: previous, one dot per post, next */
+.controls {
   display: flex;
   align-items: center;
+  gap: 4px;
   flex-shrink: 0;
+  padding-left: 16px;
+  border-left: 1px solid var(--pb-border);
 }
 
-.pagerDot {
-  /* 8px dot inside a 24px hit area */
-  box-sizing: content-box;
-  width: 8px;
-  height: 8px;
-  padding: 8px 3px;
+.navButton,
+.dotButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
   border: none;
-  border-radius: 50%;
-  background: var(--pb-accent-dim);
-  background-clip: content-box;
+  background: none;
   cursor: pointer;
-  transition: background 0.2s ease, width 0.2s ease;
 }
 
-.pagerDot:hover {
-  background: var(--pb-border-active);
+.navButton {
+  width: 28px;
+  height: 28px;
+  border-radius: var(--pb-radius-sm, 6px);
+  color: var(--pb-text-secondary);
+  transition: color var(--pb-transition), background-color var(--pb-transition);
 }
 
-.pagerDotActive,
-.pagerDotActive:hover {
-  width: 20px;
-  border-radius: 4px;
-  background: var(--pb-accent);
-  background-clip: content-box;
+.navButton:hover {
+  color: var(--pb-text-primary);
+  background: var(--pb-bg-glass);
 }
 
-/* Keep each dot's own shape under the global button focus ring */
-.pagerDot:focus-visible {
+.dots {
+  display: flex;
+  align-items: center;
+}
+
+/* 24px square hit area around a 6px dot */
+.dotButton {
+  width: 24px;
+  height: 24px;
   border-radius: 50%;
 }
 
-.pagerDotActive:focus-visible {
-  border-radius: 4px;
+.dotMark {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--pb-text-muted);
+  transition: background-color var(--pb-transition), transform var(--pb-transition);
+}
+
+.dotButton:hover .dotMark {
+  background: var(--pb-text-secondary);
+}
+
+.dotMarkActive,
+.dotButton:hover .dotMarkActive {
+  background: var(--pb-accent);
+  transform: scale(1.35);
 }
 
 @media (max-width: 600px) {
@@ -119,5 +145,18 @@
 
   .readMore {
     width: 100%;
+  }
+
+  .banner {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  .controls {
+    justify-content: center;
+    padding: 8px 0 0;
+    border-left: none;
+    border-top: 1px solid var(--pb-border);
   }
 }

@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import styles from "../components/LegalPage.module.css";
 import formStyles from "./contact.module.css";
+import { IconArrowLeft } from "../components/icons";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "";
 
@@ -46,7 +47,7 @@ export default function Contact() {
   return (
     <div className={styles.legalPage}>
       <div className="container">
-        <Link href="/" className={styles.backLink}>← Back to Home</Link>
+        <Link href="/" className={styles.backLink}><IconArrowLeft size={16} /> Back to Home</Link>
         <h1 className={styles.title}>Contact Us</h1>
         <p className={styles.updated}>We&apos;d love to hear from you</p>
 
